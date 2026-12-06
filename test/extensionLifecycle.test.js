@@ -53,6 +53,12 @@ function createFakeVscodeEnv(initialSettings = {}) {
         commands.set(id, handler);
         return { dispose: () => commands.delete(id) };
       },
+      executeCommand: async (id, ...args) => {
+        const handler = commands.get(id);
+        if (handler) {
+          return handler(...args);
+        }
+      },
     },
     workspace: {
       getConfiguration: () => ({
@@ -138,7 +144,7 @@ test('Extension auto-syncs on fresh install, survives restarts, handles Settings
     const storageDir = path.join(xdgConfigHome, 'Code', 'User', 'globalStorage', 'natriumtechnologies.vsc-christmas');
 
     fs.mkdirSync(fakeBinDir, { recursive: true });
-    for (const stub of ['systemctl', 'crontab', 'kbuildsycoca6', 'kbuildsycoca5', 'update-desktop-database', 'gtk-update-icon-cache']) {
+    for (const stub of ['systemctl', 'crontab', 'kbuildsycoca6', 'kbuildsycoca5', 'update-desktop-database', 'gtk-update-icon-cache', 'gdbus', 'dbus-send']) {
       fs.writeFileSync(path.join(fakeBinDir, stub), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     }
     process.env.PATH = `${fakeBinDir}:${process.env.PATH || ''}`;
@@ -308,7 +314,7 @@ test('Standalone seeded runner/cli.js works offline with persisted mode and unin
 
     const fakeBinDir = path.join(root, 'fake-bin');
     fs.mkdirSync(fakeBinDir, { recursive: true });
-    for (const stub of ['systemctl', 'crontab', 'kbuildsycoca6', 'kbuildsycoca5', 'update-desktop-database', 'gtk-update-icon-cache']) {
+    for (const stub of ['systemctl', 'crontab', 'kbuildsycoca6', 'kbuildsycoca5', 'update-desktop-database', 'gtk-update-icon-cache', 'gdbus', 'dbus-send']) {
       fs.writeFileSync(path.join(fakeBinDir, stub), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     }
 

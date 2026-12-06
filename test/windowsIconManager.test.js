@@ -27,11 +27,14 @@ function createWindowsSandbox() {
   const stdRoot = path.join(root, 'LocalAppData', 'Programs', 'Microsoft VS Code');
   const stdWin32 = path.join(stdRoot, 'resources', 'app', 'resources', 'win32');
   const verWin32 = path.join(stdRoot, 'abc123def', 'resources', 'app', 'resources', 'win32');
+  const stdTitlebarSvg = path.join(stdRoot, 'resources', 'app', 'out', 'media', 'code-icon.svg');
 
   fs.mkdirSync(stdWin32, { recursive: true });
   fs.mkdirSync(verWin32, { recursive: true });
+  fs.mkdirSync(path.dirname(stdTitlebarSvg), { recursive: true });
   fs.writeFileSync(path.join(stdRoot, 'Code.exe'), 'fake-code-exe');
   fs.writeFileSync(path.join(stdRoot, 'Code.VisualElementsManifest.xml'), '<Application/>');
+  fs.writeFileSync(stdTitlebarSvg, '<svg>orig-win-titlebar</svg>', 'utf8');
 
   for (const dir of [stdWin32, verWin32]) {
     fs.writeFileSync(path.join(dir, 'code.ico'), 'orig-ico');
@@ -120,6 +123,7 @@ function createWindowsSandbox() {
     stdRoot,
     stdWin32,
     verWin32,
+    stdTitlebarSvg,
     shortcutState,
     shellNotifyCalls,
     psCalls,
@@ -175,6 +179,8 @@ test('Windows sync applies, handles read-only shortcuts, self-heals on restart, 
     assert.equal(res1.shortcuts_changed, 1);
     assert.equal(res1.shortcuts_skipped_readonly, 1);
     assert.equal(res1.win32_changed, 6); // 3 files x 2 win32 dirs (standard + versioned)
+    assert.equal(res1.titlebar_changed, 1);
+    assert.ok(fs.readFileSync(sb.stdTitlebarSvg, 'utf8').includes('data:image/png;base64,'));
     assert.ok(sb.shortcutState[0].icon.endsWith('vsc_christmas.ico,0'));
     assert.equal(sb.shellNotifyCalls.length, 1);
     assert.deepEqual(sb.shellNotifyCalls[0], [sb.shortcutState[0].path]);
@@ -211,6 +217,8 @@ test('Windows sync applies, handles read-only shortcuts, self-heals on restart, 
     assert.equal(resRevert.win32_changed, 6);
     assert.equal(sb.shortcutState[0].icon, `${path.join(sb.stdRoot, 'Code.exe')},0`);
     assert.equal(fs.readFileSync(path.join(sb.stdWin32, 'code.ico'), 'utf8'), 'orig-ico');
+    assert.equal(fs.readFileSync(sb.stdTitlebarSvg, 'utf8'), '<svg>orig-win-titlebar</svg>');
+    assert.equal(resRevert.titlebar_changed, 1);
     assert.equal(loadState(sb.storageDir).active, false);
   } finally {
     sb.cleanup();

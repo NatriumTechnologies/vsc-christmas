@@ -16,6 +16,7 @@ const {
   LINUX_ICON_NAME,
   discoverLinuxDesktopTargets,
   parseDesktopFile,
+  refreshLinuxDesktop,
 } = require('../out/linuxIconManager');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -59,15 +60,18 @@ function createLinuxSandbox() {
   const storageDir = path.join(xdgConfigHome, 'Code', 'User', 'globalStorage', 'natriumtechnologies.vsc-christmas');
   const fakeAppRoot = path.join(root, 'vscode-tarball', 'resources', 'app');
   const fakeLinuxCodePng = path.join(fakeAppRoot, 'resources', 'linux', 'code.png');
+  const fakeTitlebarSvg = path.join(fakeAppRoot, 'out', 'media', 'code-icon.svg');
 
   fs.mkdirSync(sysAppsDir, { recursive: true });
   fs.mkdirSync(path.join(xdgDataHome, 'applications'), { recursive: true });
   fs.mkdirSync(desktopDir, { recursive: true });
   fs.mkdirSync(path.dirname(fakeLinuxCodePng), { recursive: true });
+  fs.mkdirSync(path.dirname(fakeTitlebarSvg), { recursive: true });
 
   fs.writeFileSync(path.join(sysAppsDir, 'com.microsoft.VSCode.desktop'), SAMPLE_SYSTEM_VSCODE_DESKTOP, 'utf8');
   fs.writeFileSync(path.join(sysAppsDir, 'cursor.desktop'), SAMPLE_UNRELATED_DESKTOP, 'utf8');
   fs.writeFileSync(fakeLinuxCodePng, Buffer.from('original-default-code-png'));
+  fs.writeFileSync(fakeTitlebarSvg, '<svg>original-default-titlebar-icon</svg>', 'utf8');
 
   const runtime = {
     execPath: path.join(root, 'vscode-tarball', 'code'),
@@ -87,6 +91,7 @@ function createLinuxSandbox() {
     sysAppsDir,
     storageDir,
     fakeLinuxCodePng,
+    fakeTitlebarSvg,
     runtime,
     linuxOpts(overrides = {}) {
       return {
@@ -155,8 +160,10 @@ test('Linux sync applies, survives idempotent restarts, self-heals after updates
     assert.equal(desktopParsed.sections['Desktop Entry'].Exec, '/usr/share/code/code --ozone-platform=wayland %F');
     assert.equal(fs.statSync(userDesktopShortcut).mode & 0o777, 0o755);
 
-    // Writable resources/linux/code.png was swapped with Christmas PNG
+    // Writable resources/linux/code.png and out/media/code-icon.svg were swapped
     assert.notDeepEqual(fs.readFileSync(sb.fakeLinuxCodePng), Buffer.from('original-default-code-png'));
+    assert.equal(inSeason.titlebar_changed, 1);
+    assert.ok(fs.readFileSync(sb.fakeTitlebarSvg, 'utf8').includes('data:image/png;base64,'));
 
     // 2. Simulated VS Code restart in season -> idempotent (0 unnecessary changes)
     const restartInSeason = syncForDate(sb.storageDir, parseIsoDate('2026-12-07'), 'auto', {
@@ -166,6 +173,7 @@ test('Linux sync applies, survives idempotent restarts, self-heals after updates
     });
     assert.equal(restartInSeason.mode, 'christmas');
     assert.equal(restartInSeason.linux_desktop_changed, 0);
+    assert.equal(restartInSeason.titlebar_changed, 0);
     assert.equal(loadState(sb.storageDir).active, true);
 
     // 3. System package updates /usr/share/applications/com.microsoft.VSCode.desktop -> restart picks up new MimeType while keeping Christmas icon
@@ -197,6 +205,8 @@ test('Linux sync applies, survives idempotent restarts, self-heals after updates
     assert.equal(fs.existsSync(overridePath), false, 'managed override should be deleted on revert');
     assert.equal(fs.existsSync(hicolor512), false, 'installed hicolor icon should be removed on revert');
     assert.deepEqual(fs.readFileSync(sb.fakeLinuxCodePng), Buffer.from('original-default-code-png'));
+    assert.equal(fs.readFileSync(sb.fakeTitlebarSvg, 'utf8'), '<svg>original-default-titlebar-icon</svg>');
+    assert.equal(afterSeason.titlebar_changed, 1);
 
     const restoredDesktop = parseDesktopFile(fs.readFileSync(userDesktopShortcut, 'utf8'));
     assert.equal(restoredDesktop.iconsBySection['Desktop Entry'], 'vscode');
@@ -318,6 +328,33 @@ test('discoverLinuxDesktopTargets isolates stable vs Insiders editions', () => {
       insidersTargets.map((t) => t.desktopId),
       ['code-insiders.desktop']
     );
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test('refreshLinuxDesktop broadcasts KDE KIconLoader D-Bus iconChanged signals and clears kcache', () => {
+  const sb = createLinuxSandbox();
+  try {
+    const cacheDir = path.join(sb.homeDir, '.cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const kcache = path.join(cacheDir, 'icon-cache.kcache');
+    fs.writeFileSync(kcache, 'stale-cache');
+
+    const calls = [];
+    refreshLinuxDesktop(
+      sb.linuxOpts({
+        skipCacheRefresh: false,
+        runCommand: (cmd, args) => {
+          calls.push([cmd, ...args]);
+          return { ok: true, stdout: '', stderr: '' };
+        },
+      })
+    );
+
+    assert.equal(fs.existsSync(kcache), false, 'stale icon-cache.kcache should be removed');
+    assert.ok(calls.some((c) => c[0] === 'kbuildsycoca6'));
+    assert.ok(calls.some((c) => c[0] === 'gdbus' && c.includes('org.kde.KIconLoader.iconChanged') && c.includes('4')));
   } finally {
     sb.cleanup();
   }

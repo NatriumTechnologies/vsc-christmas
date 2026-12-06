@@ -13,6 +13,7 @@ import {
   tryCopyFile,
   writeTextIfChangedAtomic,
 } from './storage';
+import { applyTitlebarIcon, revertTitlebarIcon } from './titlebarIcon';
 import {
   IconOperationSummary,
   LinuxDesktopTarget,
@@ -64,6 +65,7 @@ export interface LinuxEnvOptions {
   xdgConfigHome?: string;
   desktopDir?: string;
   runtime?: RuntimeContext;
+  titlebarIcon?: boolean;
   skipCacheRefresh?: boolean;
   runCommand?: CommandRunner;
 }
@@ -501,10 +503,43 @@ export function refreshLinuxDesktop(opts?: LinuxEnvOptions): void {
     env.runCommand('gtk-update-icon-cache', ['-f', '-t', hicolorDir]);
   }
 
+  // Clear stale KDE Plasma disk icon cache if present.
+  const kcachePath = path.join(env.homeDir, '.cache', 'icon-cache.kcache');
+  if (fs.existsSync(kcachePath)) {
+    try {
+      fs.unlinkSync(kcachePath);
+    } catch {
+      // Non-fatal.
+    }
+  }
+
   // KDE Plasma 6 / Plasma 5 desktop service cache refresh.
   const k6 = env.runCommand('kbuildsycoca6', ['--noincremental']);
   if (!k6.ok) {
     env.runCommand('kbuildsycoca5', ['--noincremental']);
+  }
+
+  // Broadcast KDE KIconLoader iconChanged D-Bus signal so plasmashell/kwin flush cached icons.
+  // Groups: 0=Desktop, 1=Toolbar, 3=Small, 4=Panel.
+  for (const group of ['0', '1', '3', '4']) {
+    const emitted = env.runCommand('gdbus', [
+      'emit',
+      '--session',
+      '--object-path',
+      '/KIconLoader',
+      '--signal',
+      'org.kde.KIconLoader.iconChanged',
+      group,
+    ]);
+    if (!emitted.ok) {
+      env.runCommand('dbus-send', [
+        '--session',
+        '--type=signal',
+        '/KIconLoader',
+        'org.kde.KIconLoader.iconChanged',
+        `int32:${group}`,
+      ]);
+    }
   }
 }
 
@@ -635,11 +670,18 @@ export function applyLinuxChristmasIcon(
     }
   }
 
+  // Swap user-writable out/media/code-icon.svg (VS Code top-left titlebar corner icon) when enabled.
+  const enableTitlebar = opts?.titlebarIcon ?? state.titlebarIcon ?? true;
+  const titlebarOutcome = enableTitlebar
+    ? applyTitlebarIcon(storageDir, { runtime, platform: 'linux' })
+    : revertTitlebarIcon(storageDir, { runtime, platform: 'linux' });
+
   if (desktopChanged > 0 || assetsChanged > 0 || !state.active) {
     refreshLinuxDesktop(opts);
   }
 
   state.active = true;
+  state.titlebarIcon = enableTitlebar;
   if (runtime) {
     state.runtime = { ...state.runtime, ...runtime };
   }
@@ -655,6 +697,8 @@ export function applyLinuxChristmasIcon(
     assets_changed: assetsChanged,
     win32_changed: 0,
     linux_desktop_changed: desktopChanged,
+    titlebar_changed: titlebarOutcome.changed,
+    titlebar_skipped_readonly: titlebarOutcome.skippedReadonly,
   };
   appendLog(storageDir, `apply-linux ${JSON.stringify(summary)}`);
   return summary;
@@ -776,6 +820,9 @@ export function revertLinuxToDefault(
     }
   }
 
+  // Restore out/media/code-icon.svg if backed up.
+  const titlebarOutcome = revertTitlebarIcon(storageDir, { runtime, platform: 'linux' });
+
   if (desktopRestored > 0 || assetsRestored > 0 || state.active) {
     refreshLinuxDesktop(opts);
   }
@@ -794,6 +841,8 @@ export function revertLinuxToDefault(
     assets_changed: assetsRestored,
     win32_changed: 0,
     linux_desktop_changed: desktopRestored,
+    titlebar_changed: titlebarOutcome.changed,
+    titlebar_skipped_readonly: titlebarOutcome.skippedReadonly,
   };
   appendLog(storageDir, `revert-linux ${JSON.stringify(summary)}`);
   return summary;

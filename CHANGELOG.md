@@ -9,6 +9,10 @@ All notable changes to **VSC Christmas** will be documented in this file.
   - Non-destructive user `.desktop` overrides in `~/.local/share/applications/` and Desktop shortcut icon updates supporting `.deb`, `.rpm`, Arch, Snap, Flatpak, and tarball installations.
   - Bundled 512x512 PNG asset installed into XDG `hicolor` icon paths with automatic desktop cache refreshes (`update-desktop-database`, `gtk-update-icon-cache`, `kbuildsycoca6`/`kbuildsycoca5`).
   - User-level background scheduling via `systemd --user` timer (`vsc-christmas.timer`) with automatic XDG Autostart + `crontab` fallback on non-systemd setups.
+- **Top-left titlebar corner icon support** (`out/media/code-icon.svg`, exempt from VS Code integrity checksums):
+  - Automatically swaps and restores the in-window corner icon on user-writable installs (Windows User Installer, Linux tarballs).
+  - Adds `vscChristmas.titlebarIcon` setting (default `true`) and one-click `VSC Christmas: Update Titlebar Corner Icon (Admin/Root)` command for system-wide Linux (`.deb`/`.rpm`) and Windows System Installer builds.
+- Broadcasts KDE `org.kde.KIconLoader.iconChanged` D-Bus signals and clears stale `icon-cache.kcache` during Linux desktop cache refreshes.
 - `VSC Christmas: Use Automatic Seasonal Schedule` command to return to automatic seasonal syncing in one click.
 - `extensionKind: ["ui"]` so the extension always runs locally on the desktop when using WSL, Remote-SSH, or Dev Containers.
 - Wake-from-sleep calendar rollover check (15-minute heartbeat + window focus check) in addition to the local midnight timer.

@@ -10,6 +10,7 @@ import {
   TASK_NAME,
   tryCopyFile,
 } from './storage';
+import { applyTitlebarIcon, revertTitlebarIcon } from './titlebarIcon';
 import {
   IconOperationSummary,
   RuntimeContext,
@@ -33,6 +34,7 @@ export type PowershellRunner = (script: string, extraEnv?: Record<string, string
 export interface WindowsEnvOptions {
   env?: NodeJS.ProcessEnv;
   runtime?: RuntimeContext;
+  titlebarIcon?: boolean;
   runPowershell?: PowershellRunner;
   skipShellRefresh?: boolean;
   /** Override executable check for wscript.exe in tests */
@@ -411,11 +413,18 @@ export function applyWindowsChristmasIcon(
     }
   }
 
+  // Swap out/media/code-icon.svg (VS Code top-left titlebar corner icon) when enabled.
+  const enableTitlebar = opts?.titlebarIcon ?? state.titlebarIcon ?? true;
+  const titlebarOutcome = enableTitlebar
+    ? applyTitlebarIcon(storageDir, { runtime, extraVscodeRoots: vscodeDirs, platform: 'win32' })
+    : revertTitlebarIcon(storageDir, { runtime, extraVscodeRoots: vscodeDirs, platform: 'win32' });
+
   if (shortcutOutcome.changed > 0 || win32Changed > 0 || !state.active) {
     refreshWindowsShell(vscodeDirs, shortcutOutcome.changedPaths, opts);
   }
 
   state.active = true;
+  state.titlebarIcon = enableTitlebar;
   if (runtime) {
     state.runtime = { ...state.runtime, ...runtime };
   }
@@ -431,6 +440,8 @@ export function applyWindowsChristmasIcon(
     assets_changed: win32Changed,
     win32_changed: win32Changed,
     linux_desktop_changed: 0,
+    titlebar_changed: titlebarOutcome.changed,
+    titlebar_skipped_readonly: titlebarOutcome.skippedReadonly,
   };
   appendLog(storageDir, `apply-win32 ${JSON.stringify(summary)}`);
   return summary;
@@ -489,6 +500,8 @@ export function revertWindowsToDefault(
     }
   }
 
+  const titlebarOutcome = revertTitlebarIcon(storageDir, { runtime, extraVscodeRoots: vscodeDirs, platform: 'win32' });
+
   if (shortcutOutcome.changed > 0 || win32Restored > 0 || state.active) {
     refreshWindowsShell(vscodeDirs, shortcutOutcome.changedPaths, opts);
   }
@@ -506,6 +519,8 @@ export function revertWindowsToDefault(
     assets_changed: win32Restored,
     win32_changed: win32Restored,
     linux_desktop_changed: 0,
+    titlebar_changed: titlebarOutcome.changed,
+    titlebar_skipped_readonly: titlebarOutcome.skippedReadonly,
   };
   appendLog(storageDir, `revert-win32 ${JSON.stringify(summary)}`);
   return summary;

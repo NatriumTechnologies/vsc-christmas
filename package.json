@@ -61,6 +61,10 @@
         "title": "VSC Christmas: Use Automatic Seasonal Schedule"
       },
       {
+        "command": "vscChristmas.applyTitlebarElevated",
+        "title": "VSC Christmas: Update Titlebar Corner Icon (Admin/Root)"
+      },
+      {
         "command": "vscChristmas.uninstallTask",
         "title": "VSC Christmas: Remove Background Schedule & Revert"
       }
@@ -89,6 +93,12 @@
           "scope": "application",
           "default": true,
           "description": "Automatically register a user-level background sync at login and daily at 00:05 (Windows HKCU Run + daily Task Scheduler; Linux systemd user timer or XDG autostart + cron) so the icon still switches on days you do not open VS Code."
+        },
+        "vscChristmas.titlebarIcon": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Also switch the top-left VS Code titlebar corner icon (out/media/code-icon.svg) without triggering integrity warnings. Works automatically on user-writable installs (Windows User Installer, Linux tarballs); system-wide installs can enable it once via 'VSC Christmas: Update Titlebar Corner Icon (Admin/Root)'."
         }
       }
     }

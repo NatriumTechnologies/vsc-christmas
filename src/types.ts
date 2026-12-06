@@ -31,6 +31,7 @@ export interface PersistedState {
   version: number;
   active: boolean;
   configMode: SeasonalMode;
+  titlebarIcon: boolean;
   runtime?: RuntimeContext;
   /** Windows .lnk shortcut backups keyed by lowercased shortcut path */
   shortcuts: Record<string, { path: string; original_icon: string }>;
@@ -39,6 +40,13 @@ export interface PersistedState {
   /** Linux hicolor icon paths installed by VSC Christmas */
   linuxInstalledIcons: string[];
   last_sync: string | null;
+}
+
+export interface TitlebarIconOutcome {
+  found: number;
+  changed: number;
+  skippedReadonly: number;
+  readonlyPaths: string[];
 }
 
 export interface IconOperationSummary {
@@ -52,6 +60,10 @@ export interface IconOperationSummary {
   win32_changed: number;
   /** Number of Linux .desktop files created/updated/restored */
   linux_desktop_changed: number;
+  /** Number of VS Code titlebar corner icons (out/media/code-icon.svg) updated/restored */
+  titlebar_changed: number;
+  /** Number of read-only titlebar corner icons requiring one-time elevation */
+  titlebar_skipped_readonly: number;
 }
 
 export interface SyncResult extends IconOperationSummary {

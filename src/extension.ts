@@ -3,10 +3,12 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { formatIsoDate, isInSeason, msUntilNextMidnight, seasonWindow, thanksgivingDate } from './dateWindow';
 import {
+  applyTitlebarIconElevated,
   detectVscodeEdition,
   discoverVscodeShortcuts,
   ensureStorageSeeded,
   EXTENSION_ID,
+  findVscodeDirs,
   installScheduledTask,
   isExtensionInstalled,
   isSupportedPlatform,
@@ -24,11 +26,12 @@ let cleanupState: { storageDir: string; extensionsRoot?: string; runtime?: Runti
 
 const HEARTBEAT_INTERVAL_MS = 15 * 60 * 1000; // 15 min calendar check for sleep/hibernate wake
 
-function getConfig(): { mode: SeasonalMode; backgroundSchedule: boolean } {
+function getConfig(): { mode: SeasonalMode; backgroundSchedule: boolean; titlebarIcon: boolean } {
   const cfg = vscode.workspace.getConfiguration('vscChristmas');
   return {
     mode: cfg.get<SeasonalMode>('mode', 'auto'),
     backgroundSchedule: cfg.get<boolean>('backgroundSchedule', true),
+    titlebarIcon: cfg.get<boolean>('titlebarIcon', true),
   };
 }
 
@@ -79,6 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let uninstallHandled = false;
   let lastSyncedDate = formatIsoDate(new Date());
   let suppressConfigEvents = 0;
+  let promptedTitlebarThisSession = false;
   let syncQueue: Promise<void> = Promise.resolve();
 
   const enqueue = (task: () => Promise<void> | void): Promise<void> => {
@@ -116,8 +120,9 @@ export function activate(context: vscode.ExtensionContext): void {
         const cfg = getConfig();
         const mode = options.overrideMode ?? cfg.mode;
         const backgroundSchedule = options.overrideBackgroundSchedule ?? cfg.backgroundSchedule;
+        const titlebarIcon = cfg.titlebarIcon;
         const now = new Date();
-        const result = syncForDate(storageDir, now, mode, { runtime });
+        const result = syncForDate(storageDir, now, mode, { runtime, titlebarIcon });
         lastSyncedDate = result.date;
         output.appendLine(`[sync:${options.reason}] ${JSON.stringify(result)}`);
 
@@ -136,14 +141,52 @@ export function activate(context: vscode.ExtensionContext): void {
           );
         }
 
+        if (result.titlebar_changed > 0) {
+          void Promise.resolve(
+            vscode.window.showInformationMessage(
+              `VSC Christmas: Updated the titlebar corner icon (${result.mode === 'christmas' ? 'Christmas' : 'Default'}). Reload VS Code to display it.`,
+              'Reload Window'
+            )
+          ).then((choice) => {
+            if (choice === 'Reload Window') {
+              void vscode.commands.executeCommand('workbench.action.reloadWindow');
+            }
+          });
+        } else if (
+          result.mode === 'christmas' &&
+          titlebarIcon &&
+          result.titlebar_skipped_readonly > 0 &&
+          !promptedTitlebarThisSession &&
+          !context.globalState?.get<boolean>('vscChristmas.titlebarPromptDismissed')
+        ) {
+          promptedTitlebarThisSession = true;
+          void Promise.resolve(
+            vscode.window.showInformationMessage(
+              'VSC Christmas: Your VS Code install is system-wide. Grant one-time permission to also update the top-left corner icon?',
+              'Enable Corner Icon',
+              "Don't Ask Again"
+            )
+          ).then((choice) => {
+            if (choice === 'Enable Corner Icon') {
+              void vscode.commands.executeCommand('vscChristmas.applyTitlebarElevated');
+            } else if (choice === "Don't Ask Again") {
+              void context.globalState?.update('vscChristmas.titlebarPromptDismissed', true);
+            }
+          });
+        }
+
         if (options.showToast) {
           const label = result.mode === 'christmas' ? 'Christmas icon active' : 'Default VS Code icon active';
           const skippedNote =
             result.shortcuts_skipped_readonly > 0
               ? ` (${result.shortcuts_skipped_readonly} read-only system shortcut(s) skipped)`
               : '';
+          const restartHint =
+            result.shortcuts_changed > 0 || result.linux_desktop_changed > 0
+              ? ' Close and reopen VS Code if the taskbar icon is still cached.'
+              : '';
           vscode.window.showInformationMessage(
-            `VSC Christmas: ${label} (${result.season_start} through ${result.season_end})${skippedNote}.`
+            `VSC Christmas: ${label} (${result.season_start} through ${result.season_end})${skippedNote}.${restartHint}`
           );
         }
       } catch (err) {
@@ -264,6 +307,44 @@ export function activate(context: vscode.ExtensionContext): void {
       await updateSettingSilently('mode', 'auto');
       await runSync({ showToast: true, reason: 'resetAuto', overrideMode: 'auto' });
     }),
+    vscode.commands.registerCommand('vscChristmas.applyTitlebarElevated', async () => {
+      if (!isSupportedPlatform()) {
+        vscode.window.showWarningMessage(
+          `VSC Christmas supports Windows and Linux desktops (current platform: ${process.platform}).`
+        );
+        return;
+      }
+      await enqueue(() => {
+        try {
+          ensureStorageSeeded(context.extensionPath, storageDir, runtime);
+          const { mode, titlebarIcon } = getConfig();
+          const shouldEnable =
+            titlebarIcon &&
+            (mode === 'forceOn' ? true : mode === 'forceOff' ? false : isInSeason(new Date()));
+          const desired: 'christmas' | 'default' = shouldEnable ? 'christmas' : 'default';
+          const res = applyTitlebarIconElevated(storageDir, desired, {
+            runtime,
+            extraVscodeRoots: process.platform === 'win32' ? findVscodeDirs(runtime) : undefined,
+          });
+          output.appendLine(`[titlebar:elevated] ${JSON.stringify({ desired, ...res })}`);
+          void Promise.resolve(
+            vscode.window.showInformationMessage(
+              `VSC Christmas: Titlebar corner icon updated to ${desired === 'christmas' ? 'Christmas' : 'Default'}. Reload VS Code to see it now.`,
+              'Reload Window'
+            )
+          ).then((choice) => {
+            if (choice === 'Reload Window') {
+              void vscode.commands.executeCommand('workbench.action.reloadWindow');
+            }
+          });
+        } catch (err) {
+          output.appendLine(`[titlebar:elevated:error] ${String(err)}`);
+          vscode.window.showErrorMessage(
+            `VSC Christmas could not update titlebar corner icon: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      });
+    }),
     vscode.commands.registerCommand('vscChristmas.uninstallTask', async () => {
       await updateSettingSilently('backgroundSchedule', false);
       await updateSettingSilently('mode', 'forceOff');
@@ -286,7 +367,7 @@ export function activate(context: vscode.ExtensionContext): void {
       } catch (err) {
         shortcuts = { error: err instanceof Error ? err.message : String(err) };
       }
-      const { mode, backgroundSchedule } = getConfig();
+      const { mode, backgroundSchedule, titlebarIcon } = getConfig();
       const info = {
         platform: process.platform,
         supported: isSupportedPlatform(),
@@ -295,7 +376,7 @@ export function activate(context: vscode.ExtensionContext): void {
         season_start: formatIsoDate(start),
         season_end: formatIsoDate(end),
         in_season: isInSeason(today),
-        config: { mode, backgroundSchedule },
+        config: { mode, backgroundSchedule, titlebarIcon },
         runtime,
         storageDir,
         state,

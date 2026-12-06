@@ -19,6 +19,7 @@ import {
   saveState,
   TASK_NAME,
 } from './storage';
+import { applyTitlebarIconElevated, findTitlebarIconPaths } from './titlebarIcon';
 import {
   IconOperationSummary,
   PersistedState,
@@ -39,11 +40,13 @@ import {
 } from './windowsIconManager';
 
 export {
+  applyTitlebarIconElevated,
   defaultExtensionsDir,
   defaultStorageDir,
   detectVscodeEdition,
   ensureStorageSeeded,
   EXTENSION_ID,
+  findTitlebarIconPaths,
   findVscodeDirs,
   isExtensionInstalled,
   loadState,
@@ -66,6 +69,7 @@ export type {
 export interface PlatformSyncOptions {
   platform?: NodeJS.Platform;
   runtime?: RuntimeContext;
+  titlebarIcon?: boolean;
   windows?: WindowsEnvOptions;
   linux?: LinuxEnvOptions;
 }
@@ -84,6 +88,8 @@ function unsupportedSummary(platform: NodeJS.Platform): IconOperationSummary {
     assets_changed: 0,
     win32_changed: 0,
     linux_desktop_changed: 0,
+    titlebar_changed: 0,
+    titlebar_skipped_readonly: 0,
   };
 }
 
@@ -118,12 +124,14 @@ export function applyChristmasIcon(
     return applyWindowsChristmasIcon(storageDir, {
       ...opts?.windows,
       runtime: opts?.runtime ?? opts?.windows?.runtime,
+      titlebarIcon: opts?.titlebarIcon ?? opts?.windows?.titlebarIcon,
     });
   }
   if (platform === 'linux') {
     return applyLinuxChristmasIcon(storageDir, {
       ...opts?.linux,
       runtime: opts?.runtime ?? opts?.linux?.runtime,
+      titlebarIcon: opts?.titlebarIcon ?? opts?.linux?.titlebarIcon,
     });
   }
   return unsupportedSummary(platform);
@@ -157,12 +165,18 @@ export function syncForDate(
 ): SyncResult {
   const existingState = loadState(storageDir);
   const resolvedMode: SeasonalMode = configMode ?? existingState.configMode ?? 'auto';
+  const resolvedTitlebarIcon = opts?.titlebarIcon ?? existingState.titlebarIcon ?? true;
   const mergedRuntime = opts?.runtime
     ? { ...existingState.runtime, ...opts.runtime }
     : existingState.runtime;
 
-  if (existingState.configMode !== resolvedMode || opts?.runtime) {
+  if (
+    existingState.configMode !== resolvedMode ||
+    existingState.titlebarIcon !== resolvedTitlebarIcon ||
+    opts?.runtime
+  ) {
     existingState.configMode = resolvedMode;
+    existingState.titlebarIcon = resolvedTitlebarIcon;
     if (mergedRuntime) {
       existingState.runtime = mergedRuntime;
     }
@@ -180,6 +194,7 @@ export function syncForDate(
   const mergedOpts: PlatformSyncOptions = {
     ...opts,
     runtime: mergedRuntime,
+    titlebarIcon: resolvedTitlebarIcon,
   };
   const outcome = shouldEnable
     ? applyChristmasIcon(storageDir, mergedOpts)

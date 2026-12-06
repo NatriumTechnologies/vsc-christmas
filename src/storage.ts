@@ -11,6 +11,7 @@ export const STATE_VERSION = 2;
 export const ASSET_FILES = [
   'vsc_christmas.ico',
   'vsc_christmas.png',
+  'vsc_christmas.svg',
   'extension_icon.png',
   'code_150x150.png',
   'code_70x70.png',
@@ -20,6 +21,7 @@ export const RUNNER_FILES = [
   'types.js',
   'dateWindow.js',
   'storage.js',
+  'titlebarIcon.js',
   'windowsIconManager.js',
   'linuxIconManager.js',
   'iconManager.js',
@@ -198,6 +200,7 @@ export function createEmptyState(): PersistedState {
     version: STATE_VERSION,
     active: false,
     configMode: 'auto',
+    titlebarIcon: true,
     shortcuts: {},
     linuxDesktopEntries: {},
     linuxInstalledIcons: [],
@@ -216,6 +219,7 @@ export function loadState(storageDir: string): PersistedState {
       version: typeof raw.version === 'number' ? raw.version : STATE_VERSION,
       active: Boolean(raw.active),
       configMode: isSeasonalMode(raw.configMode) ? raw.configMode : 'auto',
+      titlebarIcon: typeof raw.titlebarIcon === 'boolean' ? raw.titlebarIcon : true,
       runtime: raw.runtime && typeof raw.runtime === 'object' ? raw.runtime : undefined,
       shortcuts: raw.shortcuts && typeof raw.shortcuts === 'object' ? raw.shortcuts : {},
       linuxDesktopEntries:

@@ -8,12 +8,18 @@ Automatically switches your Visual Studio Code application icon to a festive Chr
 
 - **Windows (10 & 11)**
   - Updates writable Desktop (including OneDrive Desktop), Start Menu, Quick Launch, and pinned Taskbar `.lnk` shortcuts.
-  - Updates Visual Studio Code `win32` Start Menu tile assets (`code_150x150.png`, `code_70x70.png`, `code.ico`) for both standard and versioned installs, while backing up exact originals in VS Code's global storage.
+  - Updates Visual Studio Code `win32` Start Menu tile assets (`code_150x150.png`, `code_70x70.png`, `code.ico`) **and** the in-window top-left titlebar corner icon (`out/media/code-icon.svg`, with zero integrity warnings) automatically on User Installer builds.
   - Registers a **non-admin** background sync using `HKCU\...\Run` at logon plus a daily `00:05` user Scheduled Task so the icon still switches on days you do not open VS Code.
 - **Linux (Wayland & X11 — KDE Plasma, GNOME, XFCE, Cinnamon, and more)**
   - Discovers Visual Studio Code `.desktop` launchers (`.deb`, `.rpm`, Arch/AUR, Snap, Flatpak, and Desktop shortcuts) and writes clean user-level overrides in `~/.local/share/applications/` plus `hicolor` PNG icons (`~/.local/share/icons/hicolor/`) without touching system files or requiring root.
-  - Swaps user-writable `resources/linux/code.png` for tarball installs and refreshes desktop caches (`update-desktop-database`, `gtk-update-icon-cache`, `kbuildsycoca6`/`kbuildsycoca5`).
+  - Refreshes desktop caches (`update-desktop-database`, `gtk-update-icon-cache`, `kbuildsycoca6`/`kbuildsycoca5`, and KDE `KIconLoader` D-Bus signals).
+  - Swaps user-writable `resources/linux/code.png` and the top-left titlebar corner icon (`out/media/code-icon.svg`) automatically on tarball installs, and offers a one-click **`VSC Christmas: Update Titlebar Corner Icon (Admin/Root)`** command for root-owned `.deb`/`.rpm` installs.
   - Registers a user-level background sync via `systemd --user` timer (`vsc-christmas.timer`), automatically falling back to XDG Autostart + user `crontab` on non-systemd distributions.
+
+## Seeing the Icon Update Immediately
+
+- **Taskbar / Dock**: Desktop shells (Windows Explorer, KDE Plasma Wayland, GNOME Wayland) cache the icon of already-running windows. After installing, **fully close and reopen VS Code** (not just *Reload Window*). On KDE Plasma 6, if a pinned taskbar icon stays cached, unpin and re-pin VS Code or restart Plasma (`kquitapp6 plasmashell && kstart plasmashell`).
+- **Top-left titlebar corner icon**: On user-writable installs, reload the window when prompted. On system-wide installs (Linux `.deb`/`.rpm` or Windows System Installer), click **Enable Corner Icon** (or run `VSC Christmas: Update Titlebar Corner Icon (Admin/Root)`) once, then reload VS Code—future switches and December 26 auto-revert will happen automatically with no further prompts.
 
 ## Highlights
 
@@ -31,6 +37,7 @@ No commands are required for normal use, but you can override or inspect the ico
 - `VSC Christmas: Force Apply Christmas Icon` — Keep the Christmas icon active year-round.
 - `VSC Christmas: Revert to Default Icon` — Keep the default VS Code icon active year-round.
 - `VSC Christmas: Use Automatic Seasonal Schedule` — Return to automatic Thanksgiving-through-Christmas syncing.
+- `VSC Christmas: Update Titlebar Corner Icon (Admin/Root)` — One-time elevated permission grant to also swap the top-left VS Code corner icon on system-wide installs.
 - `VSC Christmas: Remove Background Schedule & Revert` — Remove the OS background sync and restore the default icon.
 
 ## Optional Settings
@@ -41,6 +48,7 @@ All settings work out of the box with sensible defaults:
 | --- | --- | --- |
 | `vscChristmas.mode` | `"auto"` | `"auto"` (seasonal window), `"forceOn"` (always Christmas), or `"forceOff"` (always default). |
 | `vscChristmas.backgroundSchedule` | `true` | Keep the icon updated at OS login and daily at `00:05` even when VS Code is closed. |
+| `vscChristmas.titlebarIcon` | `true` | Also switch the top-left VS Code titlebar corner icon (`out/media/code-icon.svg`). |
 
 ## Open Source & Contributing
 
