@@ -1,0 +1,108 @@
+{
+  "name": "vsc-christmas",
+  "displayName": "VSC Christmas",
+  "description": "Automatically switches the Visual Studio Code icon to a festive Christmas edition from the day after US Thanksgiving through December 25, then restores the default icon—zero setup required on Windows and Linux.",
+  "version": "1.1.0",
+  "publisher": "NatriumTechnologies",
+  "license": "MIT",
+  "icon": "assets/extension_icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NatriumTechnologies/vsc-christmas.git"
+  },
+  "homepage": "https://github.com/NatriumTechnologies/vsc-christmas#readme",
+  "bugs": {
+    "url": "https://github.com/NatriumTechnologies/vsc-christmas/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "christmas",
+    "holiday",
+    "thanksgiving",
+    "icon",
+    "seasonal",
+    "festive",
+    "windows",
+    "linux",
+    "automatic"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vscChristmas.sync",
+        "title": "VSC Christmas: Sync Icon Now"
+      },
+      {
+        "command": "vscChristmas.status",
+        "title": "VSC Christmas: Show Seasonal Icon Status"
+      },
+      {
+        "command": "vscChristmas.forceApply",
+        "title": "VSC Christmas: Force Apply Christmas Icon"
+      },
+      {
+        "command": "vscChristmas.forceRevert",
+        "title": "VSC Christmas: Revert to Default Icon"
+      },
+      {
+        "command": "vscChristmas.resetAuto",
+        "title": "VSC Christmas: Use Automatic Seasonal Schedule"
+      },
+      {
+        "command": "vscChristmas.uninstallTask",
+        "title": "VSC Christmas: Remove Background Schedule & Revert"
+      }
+    ],
+    "configuration": {
+      "title": "VSC Christmas",
+      "properties": {
+        "vscChristmas.mode": {
+          "type": "string",
+          "scope": "application",
+          "enum": [
+            "auto",
+            "forceOn",
+            "forceOff"
+          ],
+          "enumDescriptions": [
+            "Automatically enable the Christmas icon from the day after US Thanksgiving through December 25, then restore the default icon.",
+            "Always keep the Christmas icon active regardless of date.",
+            "Always keep the default VS Code icon active."
+          ],
+          "default": "auto",
+          "description": "Controls when the Christmas VS Code icon is active. Syncs automatically on install, startup, and midnight with no setup required."
+        },
+        "vscChristmas.backgroundSchedule": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Automatically register a user-level background sync at login and daily at 00:05 (Windows HKCU Run + daily Task Scheduler; Linux systemd user timer or XDG autostart + cron) so the icon still switches on days you do not open VS Code."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test test/*.test.js",
+    "package": "npx @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

@@ -1,0 +1,12 @@
+.vscode/**
+.github/**
+.gitignore
+src/**
+test/**
+tsconfig.json
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+assets/source.png
+*.vsix
+node_modules/**
+.git/**
