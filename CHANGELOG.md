@@ -2,7 +2,7 @@
 
 All notable changes to **VSC Christmas** will be documented in this file.
 
-## [1.1.0] - 2026-12-06
+## [1.0.2] - 2026-12-06
 
 ### Added
 - **Full Linux desktop support** (Wayland & X11 across KDE Plasma, GNOME, XFCE, Cinnamon, etc.):

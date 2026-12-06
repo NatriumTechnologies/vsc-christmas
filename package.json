@@ -2,7 +2,7 @@
   "name": "vsc-christmas",
   "displayName": "VSC Christmas",
   "description": "Automatically switches the Visual Studio Code icon to a festive Christmas edition from the day after US Thanksgiving through December 25, then restores the default icon—zero setup required on Windows and Linux.",
-  "version": "1.1.0",
+  "version": "1.0.2",
   "publisher": "NatriumTechnologies",
   "license": "MIT",
   "icon": "assets/extension_icon.png",

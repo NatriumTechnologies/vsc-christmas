@@ -47,7 +47,7 @@ test('isExtensionInstalled handles fresh installs, custom profiles, upgrades, an
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vsc-ext-check-'));
   try {
     // Fresh install before extensions.json exists or is flushed -> installed
-    const v1Dir = path.join(tmpRoot, 'natriumtechnologies.vsc-christmas-1.1.0');
+    const v1Dir = path.join(tmpRoot, 'natriumtechnologies.vsc-christmas-1.0.2');
     fs.mkdirSync(v1Dir);
     assert.equal(isExtensionInstalled(tmpRoot), true);
 
@@ -58,12 +58,12 @@ test('isExtensionInstalled handles fresh installs, custom profiles, upgrades, an
     // Uninstalled -> marked in .obsolete
     fs.writeFileSync(
       path.join(tmpRoot, '.obsolete'),
-      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.1.0': true })
+      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.0.2': true })
     );
     assert.equal(isExtensionInstalled(tmpRoot), false);
 
-    // Upgraded to 1.2.0 while 1.1.0 stays in .obsolete -> installed
-    fs.mkdirSync(path.join(tmpRoot, 'natriumtechnologies.vsc-christmas-1.2.0'));
+    // Upgraded to 1.0.3 while 1.0.2 stays in .obsolete -> installed
+    fs.mkdirSync(path.join(tmpRoot, 'natriumtechnologies.vsc-christmas-1.0.3'));
     assert.equal(isExtensionInstalled(tmpRoot), true);
 
     // Transient corrupted .obsolete during VS Code write -> fail open (true)

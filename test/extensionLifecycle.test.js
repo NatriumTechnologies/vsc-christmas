@@ -134,7 +134,7 @@ test('Extension auto-syncs on fresh install, survives restarts, handles Settings
     const xdgConfigHome = path.join(homeDir, '.config');
     const sysDataDir = path.join(root, 'usr-share');
     const extensionsRoot = path.join(homeDir, '.vscode', 'extensions');
-    const installedExtDir = path.join(extensionsRoot, 'natriumtechnologies.vsc-christmas-1.1.0');
+    const installedExtDir = path.join(extensionsRoot, 'natriumtechnologies.vsc-christmas-1.0.2');
     const storageDir = path.join(xdgConfigHome, 'Code', 'User', 'globalStorage', 'natriumtechnologies.vsc-christmas');
 
     fs.mkdirSync(fakeBinDir, { recursive: true });
@@ -256,7 +256,7 @@ test('Extension auto-syncs on fresh install, survives restarts, handles Settings
 
     fs.writeFileSync(
       path.join(extensionsRoot, '.obsolete'),
-      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.1.0': true }),
+      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.0.2': true }),
       'utf8'
     );
     fake3.fireExtensionsChange();
@@ -288,7 +288,7 @@ test('Standalone seeded runner/cli.js works offline with persisted mode and unin
     const xdgConfigHome = path.join(homeDir, '.config');
     const sysDataDir = path.join(root, 'usr-share');
     const extensionsDir = path.join(homeDir, '.vscode', 'extensions');
-    const extFolder = path.join(extensionsDir, 'natriumtechnologies.vsc-christmas-1.1.0');
+    const extFolder = path.join(extensionsDir, 'natriumtechnologies.vsc-christmas-1.0.2');
     const storageDir = path.join(xdgConfigHome, 'Code', 'User', 'globalStorage', 'natriumtechnologies.vsc-christmas');
 
     fs.mkdirSync(path.join(sysDataDir, 'applications'), { recursive: true });
@@ -374,7 +374,7 @@ test('Standalone seeded runner/cli.js works offline with persisted mode and unin
 
     fs.writeFileSync(
       path.join(extensionsDir, '.obsolete'),
-      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.1.0': true }),
+      JSON.stringify({ 'natriumtechnologies.vsc-christmas-1.0.2': true }),
       'utf8'
     );
     const resCleanup = runCli(['sync', '--storage', storageDir, '--extensions-dir', extensionsDir, '--date', '2026-12-11']);
