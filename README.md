@@ -19,7 +19,7 @@ Automatically switches your Visual Studio Code application icon to a festive Chr
 ## Seeing the Icon Update Immediately
 
 - **Taskbar / Dock**: Desktop shells (Windows Explorer, KDE Plasma Wayland, GNOME Wayland) cache the icon of already-running windows. After installing, **fully close and reopen VS Code** (not just *Reload Window*). On KDE Plasma 6, if a pinned taskbar icon stays cached, unpin and re-pin VS Code or restart Plasma (`kquitapp6 plasmashell && kstart plasmashell`).
-- **Top-left titlebar corner icon**: On user-writable installs, reload the window when prompted. On system-wide installs (Linux `.deb`/`.rpm` or Windows System Installer), click **Enable Corner Icon** (or run `VSC Christmas: Update Titlebar Corner Icon (Admin/Root)`) once, then reload VS Code—future switches and December 26 auto-revert will happen automatically with no further prompts.
+- **Top-left titlebar corner icon**: On user-writable installs, fully quit (`Ctrl+Q`) and reopen VS Code to clear Electron's icon cache. On system-wide installs (Linux `.deb`/`.rpm` or Windows System Installer), click **Enable Corner Icon** (or run `VSC Christmas: Update Titlebar Corner Icon (Admin/Root)`) once, then fully quit and reopen VS Code—future switches and December 26 auto-revert will happen automatically with no further prompts.
 
 ## Highlights
 

@@ -144,14 +144,9 @@ export function activate(context: vscode.ExtensionContext): void {
         if (result.titlebar_changed > 0) {
           void Promise.resolve(
             vscode.window.showInformationMessage(
-              `VSC Christmas: Updated the titlebar corner icon (${result.mode === 'christmas' ? 'Christmas' : 'Default'}). Reload VS Code to display it.`,
-              'Reload Window'
+              `VSC Christmas: Updated the titlebar corner icon (${result.mode === 'christmas' ? 'Christmas' : 'Default'}). Fully quit and reopen VS Code (Ctrl+Q) to clear the icon cache and see it.`
             )
-          ).then((choice) => {
-            if (choice === 'Reload Window') {
-              void vscode.commands.executeCommand('workbench.action.reloadWindow');
-            }
-          });
+          );
         } else if (
           result.mode === 'christmas' &&
           titlebarIcon &&
@@ -329,14 +324,9 @@ export function activate(context: vscode.ExtensionContext): void {
           output.appendLine(`[titlebar:elevated] ${JSON.stringify({ desired, ...res })}`);
           void Promise.resolve(
             vscode.window.showInformationMessage(
-              `VSC Christmas: Titlebar corner icon updated to ${desired === 'christmas' ? 'Christmas' : 'Default'}. Reload VS Code to see it now.`,
-              'Reload Window'
+              `VSC Christmas: Titlebar corner icon updated to ${desired === 'christmas' ? 'Christmas' : 'Default'}. Fully quit all VS Code windows (Ctrl+Q) and reopen VS Code to clear the icon cache and see it.`
             )
-          ).then((choice) => {
-            if (choice === 'Reload Window') {
-              void vscode.commands.executeCommand('workbench.action.reloadWindow');
-            }
-          });
+          );
         } catch (err) {
           output.appendLine(`[titlebar:elevated:error] ${String(err)}`);
           vscode.window.showErrorMessage(

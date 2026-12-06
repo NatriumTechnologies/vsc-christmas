@@ -2,6 +2,13 @@
 
 All notable changes to **VSC Christmas** will be documented in this file.
 
+## [1.0.4] - 2026-12-06
+
+### Fixed
+- Expanded titlebar corner icon swapping to cover all un-checksummed VS Code icon SVG paths (`out/media/code-icon.svg`, `out/vs/workbench/browser/media/code-icon.svg`, and `out/media/vscode-icon.svg`) and added both `href` and `xlink:href` SVG attributes.
+- Clarified restart guidance after updating the corner icon (fully quit with `Ctrl+Q` and reopen VS Code so Electron's in-memory `vscode-file://` cache clears).
+- Fixed Windows CI test compatibility for POSIX file mode assertions and upgraded GitHub Actions workflow to `actions/checkout@v5` and `actions/setup-node@v5`.
+
 ## [1.0.3] - 2026-12-06
 
 ### Added

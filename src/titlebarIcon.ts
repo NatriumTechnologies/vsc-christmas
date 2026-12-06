@@ -11,28 +11,41 @@ export interface TitlebarIconOptions {
   platform?: NodeJS.Platform;
 }
 
+const RELATIVE_TITLEBAR_SVG_PATHS = [
+  ['out', 'media', 'code-icon.svg'],
+  ['out', 'vs', 'workbench', 'browser', 'media', 'code-icon.svg'],
+  ['out', 'media', 'vscode-icon.svg'],
+] as const;
+
 export function findTitlebarIconPaths(opts?: TitlebarIconOptions): string[] {
-  const candidates: string[] = [];
+  const appRoots: string[] = [];
   if (opts?.runtime?.appRoot) {
-    candidates.push(path.join(opts.runtime.appRoot, 'out', 'media', 'code-icon.svg'));
+    appRoots.push(opts.runtime.appRoot);
   }
   if (opts?.runtime?.execPath) {
     const dir = path.dirname(opts.runtime.execPath);
-    candidates.push(path.join(dir, 'resources', 'app', 'out', 'media', 'code-icon.svg'));
+    appRoots.push(path.join(dir, 'resources', 'app'));
   }
   for (const root of opts?.extraVscodeRoots || []) {
     if (!root) {
       continue;
     }
-    candidates.push(path.join(root, 'resources', 'app', 'out', 'media', 'code-icon.svg'));
+    appRoots.push(path.join(root, 'resources', 'app'));
     try {
       for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
         if (entry.isDirectory() && entry.name !== 'resources') {
-          candidates.push(path.join(root, entry.name, 'resources', 'app', 'out', 'media', 'code-icon.svg'));
+          appRoots.push(path.join(root, entry.name, 'resources', 'app'));
         }
       }
     } catch {
       // Skip unreadable root.
+    }
+  }
+
+  const candidates: string[] = [];
+  for (const appRoot of appRoots) {
+    for (const rel of RELATIVE_TITLEBAR_SVG_PATHS) {
+      candidates.push(path.join(appRoot, ...rel));
     }
   }
 

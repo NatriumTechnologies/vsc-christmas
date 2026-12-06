@@ -124,10 +124,12 @@ test('Linux sync applies, survives idempotent restarts, self-heals after updates
 
     ensureStorageSeeded(PROJECT_ROOT, sb.storageDir, sb.runtime, 'linux');
 
-    // Verify runner script was generated and is executable
+    // Verify runner script was generated (and executable on POSIX filesystems)
     const runnerSh = path.join(sb.storageDir, 'runner', 'run-sync.sh');
     assert.equal(fs.existsSync(runnerSh), true);
-    assert.ok((fs.statSync(runnerSh).mode & 0o111) !== 0);
+    if (process.platform !== 'win32') {
+      assert.ok((fs.statSync(runnerSh).mode & 0o111) !== 0);
+    }
 
     // 1. In-season auto sync (Dec 6, 2026)
     const inSeason = syncForDate(sb.storageDir, parseIsoDate('2026-12-06'), 'auto', {
@@ -154,11 +156,13 @@ test('Linux sync applies, survives idempotent restarts, self-heals after updates
     // Unrelated app must NEVER be copied or modified
     assert.equal(fs.existsSync(path.join(sb.xdgDataHome, 'applications', 'cursor.desktop')), false);
 
-    // User Desktop shortcut keeps custom Exec flags + executable mode
+    // User Desktop shortcut keeps custom Exec flags + executable mode (on POSIX)
     const desktopParsed = parseDesktopFile(fs.readFileSync(userDesktopShortcut, 'utf8'));
     assert.equal(desktopParsed.iconsBySection['Desktop Entry'], hicolor512);
     assert.equal(desktopParsed.sections['Desktop Entry'].Exec, '/usr/share/code/code --ozone-platform=wayland %F');
-    assert.equal(fs.statSync(userDesktopShortcut).mode & 0o777, 0o755);
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(userDesktopShortcut).mode & 0o777, 0o755);
+    }
 
     // Writable resources/linux/code.png and out/media/code-icon.svg were swapped
     assert.notDeepEqual(fs.readFileSync(sb.fakeLinuxCodePng), Buffer.from('original-default-code-png'));
